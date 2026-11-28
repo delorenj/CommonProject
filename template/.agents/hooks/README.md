@@ -99,7 +99,7 @@ merged in automatically.
 ## Hindsight credentials — `mise run hindsight:setup`
 
 The hooks shell out to `hindsight`, which needs an API key for the self-hosted
-instance. Strategy: **one shared CAF-scoped key in 1Password**. `hindsight-setup`
+instance. Strategy: **one shared CAF-scoped key in DeLoSecrets**. `hindsight-setup`
 resolves it via `op` and writes `HINDSIGHT_API_URL` + `HINDSIGHT_API_KEY` into the
 gitignored `.env` (mise loads it, env vars outrank `~/.hindsight/config`). Point
 it at the right item if the default ref is wrong:

@@ -14,7 +14,7 @@ Copier template for creating new 33GOD ecosystem components with BMAD methodolog
 - **Containerization**: Optional Docker + Docker Compose
 - **GOD Documentation**: Auto-generated component documentation
 - **Environment Management**: mise.toml + `.env` for reproducible environments
-- 1password Secret Value Ready
+- **Secrets**: `.env.op` holds `op://DeLoSecrets/...` references, injected by mise
 - **Multi-Agent Tooling**: Pre-configured prompts for Claude, Augment, OpenCode, Gemini, Codex, Copilot, Kimi
 
 ## Prerequisites
