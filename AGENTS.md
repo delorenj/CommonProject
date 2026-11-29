@@ -51,12 +51,15 @@ After rendering, Copier automatically:
 1. Preserves any existing `.gitignore` and adds only the repo-owned secret and
    `.agents` projection rules
 2. Links agent instruction files without replacing real project-owned files
-3. Explicitly runs the pinned Skillex `skills:sync` task for the rendered
-   project, preserving an existing `.agents/skills.json`
-4. Stamps the project path and leaves lifecycle audit, board setup, and Git
-   initialization to pjangler
+3. Stamps the project path and leaves skill activation, lifecycle audit, board
+   setup, and Git initialization to pjangler
 
-Skill activation is an explicit task, never an enter hook or file watcher.
+Skill activation is not a Copier task. `pj init` activates a fresh project's
+skills through Skillex in its post-render parity pass, preserving an existing
+`.agents/skills.json`; afterwards run `pj skills sync --scope project --project .`
+(or `skillex sync --scope project --project .`). Skillex is never pinned and the
+project has no `skills:sync` mise task. Skill activation is an explicit
+command, never an enter hook or file watcher.
 The npm package owns resolution and reconciliation; do not restore copied
 Python skill engines or add a second template-side resolver.
 

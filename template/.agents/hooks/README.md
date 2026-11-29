@@ -15,7 +15,7 @@ master writes zero bytes).
 mise run hooks:sync          # fan out the master -> claude + codex + hermes
 mise run hooks:check         # drift gate (read-only; used in CI)
 mise run hooks:uninstall     # remove codex + hermes injections
-mise run skills:sync         # sync .agents/skills.json -> local CLI skill dirs
+pj skills sync --scope project --project .   # apply .agents/skills.json -> local CLI skill dirs
 mise run hindsight:setup     # one-time: pull the shared CAF Hindsight key into .env
 ```
 
@@ -85,16 +85,19 @@ Copy [`.agents/local.example.json`](../local.example.json) → `.agents/local.js
   env shortcut for `disabled_agents:["codex"]`.
 ## Skill fan-out — `.agents/skills.json` → each CLI
 
-`.agents/skills.json` is the project's skill manifest. `sync-skills.py --scope
-project` resolves that manifest into project-local CLI dirs (for example
+`.agents/skills.json` is the project's skill manifest. Skillex (`pj skills sync
+--scope project --project .`, or `skillex sync --scope project --project .`)
+resolves that manifest into project-local CLI dirs (for example
 `./.codex/skills`, `./.hermes/skills`, `./.kimi-code/skills`) and honors
 `inherit_global: true` so a dev's global `~/.agents/skills.json` loadout is
 merged in automatically.
 
 - Project-local skills with the same name shadow the global ones.
 - No `defer_to_global` flag or bash cleanup scripts are needed anymore.
-- The manifest is the only hand-edited skill SSOT; run `mise run skills:sync`
-  after changing it, or just re-enter the repo.
+- The manifest is the only hand-edited skill SSOT; run `pj skills sync --scope
+  project --project .` after changing it. Skill activation is an explicit
+  command: entering the repo does not sync skills, and the project has no
+  skills mise task (Skillex is never pinned per repo).
 
 ## Hindsight credentials — `mise run hindsight:setup`
 
@@ -123,7 +126,7 @@ Without a key the hooks **no-op gracefully** — recall/retain just do nothing.
 ```
 .agents/
   local.example.json    # per-dev override template (copy -> local.json, gitignored)
-  skills.json           # project skill manifest (SSOT for sync-skills.py)
+  skills.json           # project skill manifest (SSOT; applied by `pj skills sync`)
   hooks/
     hooks.master.json   # SSOT — the only hand-edited config
     sync.py             # fan-out engine (--install / --uninstall / --check)
