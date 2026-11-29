@@ -1,4 +1,10 @@
-"""Exercise the rendered task with an installed Skillex package, never a clone import.
+"""Exercise rendered projects with an installed Skillex package, never a clone import.
+
+Skill activation is not a Copier task (the skills:sync mise task retired with the
+2026-10-10 skill-operation-task policy). `pj init` activates a fresh project's
+skills through Skillex after rendering, and operators run `skillex sync --scope
+project` themselves afterwards, so these cases render and then call the installed
+CLI explicitly, exactly as that flow does.
 
 SKILLEX_TEST_TARBALL selects a prebuilt release candidate before npm publication.
 The fixture installs it under /tmp and registers that prefix in an isolated mise.
@@ -146,6 +152,7 @@ def fixture(installed):
             "mise": mise,
             "copier": copier,
             "source": source,
+            "skillex": prefix / "bin/skillex",
             "global_bytes": global_manifest.read_bytes(),
         }
 
@@ -177,17 +184,15 @@ def render(fixture, *, hooks=False, project=None, data=()):
 
 
 def sync(fixture, project, *, cwd=None):
-    # The task and actual installed CLI execute with no Python or uv available.
-    env = dict(
-        fixture["env"],
-        PATH=str(fixture["tools"]),
-        MISE_TRUSTED_CONFIG_PATHS=str(project / "mise.toml"),
-    )
+    # The installed CLI runs with no Python or uv available. From a nested cwd
+    # it is given no --project, so it must find the enclosing project itself.
+    env = dict(fixture["env"], PATH=str(fixture["tools"]))
     assert shutil.which("python3", path=env["PATH"]) is None
     assert shutil.which("uv", path=env["PATH"]) is None
-    return run(
-        [str(fixture["mise"]), "run", "skills:sync"], cwd=cwd or project, env=env
-    )
+    command = [str(fixture["skillex"]), "sync", "--scope", "project"]
+    if cwd is None:
+        command += ["--project", str(project)]
+    return run(command, cwd=cwd or project, env=env)
 
 
 def snapshot(root):
@@ -245,6 +250,9 @@ def test_fresh_bootstrap_activates_project_only_and_preserves_other_hooks(
     assert (project / ".agents/hooks").exists() is hooks
     assert not (project / ".mise/scripts/sync-skills.py").exists()
     assert not (project / ".mise/scripts/provision-packs.py").exists()
+    # Rendering alone never activates skills; the explicit sync does.
+    assert not (project / ".agents/skills/alpha").exists()
+    succeeded(sync(fixture, project))
     assert (project / ".agents/skills/alpha").resolve() == fixture[
         "registry"
     ] / "all-skills/alpha"
@@ -282,7 +290,7 @@ def test_nested_explicit_task_preserves_bmad_and_converges_without_python(fixtur
     manifest = project / ".agents/skills.json"
     manifest.write_text(json.dumps({"skills": [{"name": "beta"}]}))
     bmad = project / ".agents/skills/bmad-project-owned"
-    bmad.mkdir()
+    bmad.mkdir(parents=True)
     (bmad / "SKILL.md").write_text("installer-owned content\n")
     bmad_before = snapshot(bmad)
     nested = project / "nested/working directory"
@@ -302,6 +310,8 @@ def test_nested_explicit_task_preserves_bmad_and_converges_without_python(fixtur
 
 def test_refresh_preserves_explicit_selection_bytes_and_prunes_only_owned(fixture):
     project = render(fixture)
+    succeeded(sync(fixture, project))
+    assert (project / ".agents/skills/alpha").is_symlink()
     manifest = project / ".agents/skills.json"
     selection = b'{ "inherit_global": false, "skills": [{"name":"beta"}], "exclude": ["alpha"] }\n'
     manifest.write_bytes(selection)
@@ -311,6 +321,8 @@ def test_refresh_preserves_explicit_selection_bytes_and_prunes_only_owned(fixtur
     before = snapshot(foreign)
     render(fixture, project=project)
     assert manifest.read_bytes() == selection
+    succeeded(sync(fixture, project))
+    assert manifest.read_bytes() == selection
     assert not (project / ".agents/skills/alpha").exists()
     assert (project / ".agents/skills/beta").is_symlink()
     assert snapshot(foreign) == before
@@ -318,6 +330,7 @@ def test_refresh_preserves_explicit_selection_bytes_and_prunes_only_owned(fixtur
 
 def test_collision_refuses_without_changing_selection_or_skill_content(fixture):
     project = render(fixture)
+    succeeded(sync(fixture, project))
     alias = project / ".codex/skills"
     alias.unlink()
     alias.mkdir()
