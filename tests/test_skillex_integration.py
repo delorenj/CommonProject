@@ -342,6 +342,17 @@ def test_collision_refuses_without_changing_selection_or_skill_content(fixture):
     assert (snapshot(project), snapshot(fixture["registry"])) == before
 
 
+@pytest.mark.parametrize(
+    "name, expected",
+    [("cal.diy", "cal-diy"), ("Fixture Project", "fixture-project"), ("My_App v2.0!", "my-app-v2-0")],
+)
+def test_derived_project_id_is_canonical_for_dotted_and_punctuated_names(fixture, name, expected):
+    # PJAN-140: the default slug must be an id the registry accepts.
+    project = render(fixture, data=(f"project_name={name}",))
+    identity = json.loads((project / ".project.json").read_text())
+    assert identity["project_id"] == expected
+
+
 def test_root_dogfood_uses_the_same_explicit_task():
     assert_task(tomllib.loads((ROOT / "mise.toml").read_text()))
 

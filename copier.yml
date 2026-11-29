@@ -66,9 +66,12 @@ project_type:
 
 # --- Derived (never asked) ---
 
+# PJAN-140: the same rule as pjangler's slugifyProjectId: every run of
+# characters outside [a-z0-9] becomes one hyphen. Only replacing spaces and
+# underscores let `cal.diy` through as a project_id no registry accepts.
 project_slug:
   type: str
-  default: "{{ project_name | lower | replace(' ', '-') | replace('_', '-') }}"
+  default: "{{ project_name | lower | regex_replace('[^a-z0-9]+', '-') | regex_replace('^-+|-+$', '') }}"
   when: false
 
 is_obsidian_plugin:
