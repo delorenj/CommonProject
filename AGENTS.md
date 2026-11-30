@@ -13,8 +13,6 @@ CommonProject/
 │   ├── .agents/            # Shared skill/hook source inputs
 │   ├── .mise/tasks/        # File-based mise tasks
 │   ├── .mise/scripts/      # Managed lifecycle scripts
-│   ├── .scripts/           # Post-generation utilities
-│   │   └── setup-plane.py  # Creates Plane project + ticket_provider block in .project.json
 │   ├── AGENTS.md.jinja     # Generated project's agent SSOT
 │   ├── CLAUDE.md           # Symlink → AGENTS.md
 │   ├── GEMINI.md           # Symlink → AGENTS.md
